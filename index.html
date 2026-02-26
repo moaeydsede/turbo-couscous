@@ -1,0 +1,217 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover" />
+  <meta name="theme-color" content="#0ea5e9" />
+  <title>CashBoxes Pro</title>
+  <link rel="manifest" href="manifest.json" />
+  <link rel="icon" href="icon-192.png" />
+  <link rel="apple-touch-icon" href="icon-192.png" />
+  <link rel="stylesheet" href="styles.css" />
+  <!-- SheetJS (Excel) -->
+  <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
+</head>
+<body>
+  <div id="app">
+    <header class="topbar">
+      <button id="btnMenu" class="iconBtn" aria-label="القائمة">
+        <span class="hamburger"></span>
+      </button>
+      <div class="brand">
+        <div class="brandTitle">CashBoxes Pro</div>
+        <div class="brandSub">صناديق • أرصدة • شيكات</div>
+      </div>
+      <button id="btnTheme" class="iconBtn" aria-label="الوضع الليلي/الفاتح" title="الوضع الليلي/الفاتح">
+        <span class="moon"></span>
+      </button>
+    </header>
+
+    <nav id="drawer" class="drawer" aria-hidden="true">
+      <div class="drawerHeader">
+        <div class="drawerTitle">القائمة</div>
+        <button id="btnCloseDrawer" class="iconBtn" aria-label="إغلاق"><span class="x"></span></button>
+      </div>
+      <div class="drawerUser">
+        <div id="userEmail" class="userEmail">—</div>
+        <div id="userRole" class="userRole">—</div>
+      </div>
+      <div class="drawerLinks">
+        <button class="navBtn" data-route="dashboard">الرئيسية</button>
+        <button class="navBtn" data-route="cashboxes">الصناديق</button>
+        <button class="navBtn" data-route="cheques">الشيكات <span id="chequeBadge" class="badge hidden">0</span></button>
+        <button class="navBtn" data-route="report">تقرير أرصدة الصناديق</button>
+        <button class="navBtn adminOnly hidden" data-route="settings">إعدادات الأدمن</button>
+        <button id="btnLogout" class="navBtn danger">تسجيل الخروج</button>
+      </div>
+      <div class="drawerFooter">
+        <div class="muted">PWA • Firebase • GitHub</div>
+      </div>
+    </nav>
+
+    <main id="main" class="main">
+      <!-- Login view -->
+      <section id="viewLogin" class="view">
+        <div class="card">
+          <h1>تسجيل الدخول</h1>
+          <p class="muted">الأدمن والمشاهد فقط. (Mobile First)</p>
+          <label class="label">البريد</label>
+          <input id="loginEmail" class="input" type="email" placeholder="name@example.com" autocomplete="email" />
+          <label class="label">كلمة المرور</label>
+          <input id="loginPass" class="input" type="password" placeholder="••••••••" autocomplete="current-password" />
+          <button id="btnLogin" class="btn primary">دخول</button>
+          <div id="loginErr" class="err hidden"></div>
+        </div>
+        <div class="foot muted">© CashBoxes Pro</div>
+      </section>
+
+      <!-- Dashboard -->
+      <section id="viewDashboard" class="view hidden">
+        <div class="sectionHead">
+          <h2>الرئيسية</h2>
+          <button id="btnRefresh" class="btn">تحديث</button>
+        </div>
+        <div class="statsGrid">
+          <div class="statCard">
+            <div class="statLabel">إجمالي الأرصدة</div>
+            <div id="statTotalBalance" class="statValue">—</div>
+          </div>
+          <div class="statCard">
+            <div class="statLabel">عدد الصناديق</div>
+            <div id="statBoxCount" class="statValue">—</div>
+          </div>
+          <div class="statCard">
+            <div class="statLabel">شيكات مستحقة/متأخرة</div>
+            <div id="statDueCheques" class="statValue">—</div>
+          </div>
+        </div>
+        <div class="listHead">
+          <h3>الأرصدة</h3>
+          <div class="muted small">اضغط على الصندوق لفتح كشف الحساب</div>
+        </div>
+        <div id="dashBoxes" class="cards"></div>
+      </section>
+
+      <!-- Cashboxes -->
+      <section id="viewCashboxes" class="view hidden">
+        <div class="sectionHead">
+          <h2>الصناديق</h2>
+          <button id="btnAddCashbox" class="btn primary adminOnly hidden">+ إضافة صندوق</button>
+        </div>
+        <div id="cashboxList" class="cards"></div>
+      </section>
+
+      <!-- Statement -->
+      <section id="viewStatement" class="view hidden">
+        <div class="sectionHead">
+          <div>
+            <h2 id="stmtTitle">كشف حساب</h2>
+            <div id="stmtSub" class="muted small">—</div>
+          </div>
+          <button id="btnBack" class="btn">رجوع</button>
+        </div>
+
+        <div class="filterCard">
+          <div class="filterRow">
+            <div>
+              <div class="label">من</div>
+              <input id="fromDate" class="input" type="date" />
+            </div>
+            <div>
+              <div class="label">إلى</div>
+              <input id="toDate" class="input" type="date" />
+            </div>
+          </div>
+          <div class="filterRow">
+            <button id="btnApplyRange" class="btn primary">تطبيق</button>
+            <button id="btnExportExcel" class="btn adminOnly hidden">تصدير Excel</button>
+            <label class="btn adminOnly hidden" id="btnImportExcelLabel">
+              استيراد Excel
+              <input id="importExcel" type="file" accept=".xlsx,.xls" hidden />
+            </label>
+          </div>
+          <div class="summaryGrid">
+            <div class="summaryItem">
+              <div class="muted small">رصيد افتتاحي للفترة</div>
+              <div id="sumOpening" class="sumValue">—</div>
+            </div>
+            <div class="summaryItem">
+              <div class="muted small">مجموع المقبوضات</div>
+              <div id="sumIn" class="sumValue">—</div>
+            </div>
+            <div class="summaryItem">
+              <div class="muted small">مجموع المدفوعات</div>
+              <div id="sumOut" class="sumValue">—</div>
+            </div>
+            <div class="summaryItem">
+              <div class="muted small">الرصيد الختامي</div>
+              <div id="sumClosing" class="sumValue">—</div>
+            </div>
+          </div>
+        </div>
+
+        <div class="sectionHead tight">
+          <h3>العمليات</h3>
+          <button id="btnAddTx" class="btn primary adminOnly hidden">+ عملية</button>
+        </div>
+        <div id="txList" class="tableWrap"></div>
+      </section>
+
+      <!-- Cheques -->
+      <section id="viewCheques" class="view hidden">
+        <div class="sectionHead">
+          <h2>الشيكات</h2>
+          <button id="btnAddCheque" class="btn primary adminOnly hidden">+ إضافة شيك</button>
+        </div>
+        <div class="tabs">
+          <button class="tabBtn active" data-tab="pending">معلّقة</button>
+          <button class="tabBtn" data-tab="due">مستحقة/متأخرة</button>
+          <button class="tabBtn" data-tab="collected">محصّلة</button>
+        </div>
+        <div id="chequeList" class="cards"></div>
+      </section>
+
+      <!-- Report -->
+      <section id="viewReport" class="view hidden">
+        <div class="sectionHead">
+          <h2>تقرير أرصدة الصناديق</h2>
+          <button id="btnExportBalances" class="btn adminOnly hidden">تصدير Excel</button>
+        </div>
+        <div id="balancesTable" class="tableWrap"></div>
+      </section>
+
+      <!-- Settings -->
+      <section id="viewSettings" class="view hidden">
+        <div class="sectionHead">
+          <h2>إعدادات الأدمن</h2>
+        </div>
+
+        <div class="card">
+          <h3>تصفير كل البيانات (خطير)</h3>
+          <p class="muted">سيتم أرشفة العمليات والشيكات وإعادة أرصدة الصناديق إلى الرصيد الافتتاحي، مع تصفير عدادات السندات.</p>
+          <label class="label">اكتب للتأكيد: <b>RESET-ALL</b></label>
+          <input id="resetConfirm" class="input" placeholder="RESET-ALL" />
+          <button id="btnResetAll" class="btn danger">تنفيذ التصفير</button>
+          <div id="resetMsg" class="muted small"></div>
+        </div>
+      </section>
+
+    </main>
+
+    <!-- Modal -->
+    <div id="modal" class="modal hidden" role="dialog" aria-modal="true">
+      <div class="modalCard">
+        <div class="modalHead">
+          <div id="modalTitle" class="modalTitle">—</div>
+          <button id="modalClose" class="iconBtn" aria-label="إغلاق"><span class="x"></span></button>
+        </div>
+        <div id="modalBody" class="modalBody"></div>
+      </div>
+    </div>
+
+    <div id="toast" class="toast hidden"></div>
+  </div>
+
+  <script type="module" src="app.js"></script>
+</body>
+</html>
